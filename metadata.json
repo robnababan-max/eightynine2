@@ -1,0 +1,8 @@
+{
+  "name": "Remix EIGHTYNINE POS",
+  "description": "Aplikasi kasir Point of Sale (POS) ramah pemula untuk cafe EIGHTYNINE - Your Daily Brew, Perfectly Made.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
