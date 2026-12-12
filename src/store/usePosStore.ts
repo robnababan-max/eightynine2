@@ -316,12 +316,21 @@ export const usePosStore = create<PosStoreState>()(
       trainingCashEntries: [],
       trainingOrderSequence: 1,
 
+      // --- INI BAGIAN YANG DIPERBAIKI ---
       setAuthSession: (token, user) => {
+        const safeUser = user
+          ? {
+              ...user,
+              username: user?.username || 'kasir',
+              displayName: user?.displayName || user?.username || 'Kasir',
+            }
+          : null;
         set({
           authToken: token,
-          currentUser: user,
+          currentUser: safeUser,
         });
       },
+      // ----------------------------------
 
       setFinanceSession: (financeToken, expiresInMs) => {
         set({
