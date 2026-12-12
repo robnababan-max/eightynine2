@@ -38,10 +38,13 @@ export const TopNavBar: React.FC = () => {
     s.isTrainingMode ? s.trainingHeldOrders : s.heldOrders
   );
 
+  // --- PERBAIKAN: Tambahan .trim() dan fallback 'Kasir' ---
   const shortUserLabel =
-    currentUser?.displayName?.split(' ')[0] ||
+    currentUser?.displayName?.trim()?.split(' ')[0] ||
     currentUser?.username ||
-    'Akun';
+    'Kasir';
+  // -------------------------------------------------------
+  
   const canSeeReports = canAccessFinancialReports(currentUser?.role);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
