@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CreditCard, ShoppingBag } from 'lucide-react';
 import { AccountSettingsModal } from './components/auth/AccountSettingsModal';
 import { LoginScreen } from './components/auth/LoginScreen';
@@ -23,7 +23,6 @@ import { ReportsView } from './components/reports/ReportsView';
 import { ShiftView } from './components/shift/ShiftView';
 import { ToastFeedback } from './components/ToastFeedback';
 import { TopNavBar } from './components/TopNavBar';
-import { usePosRealtimeSync } from './hooks/usePosRealtimeSync';
 import { usePosStore } from './store/usePosStore';
 import { ActiveTab, Order } from './types/pos';
 import {
@@ -31,6 +30,34 @@ import {
   canAccessFinancialReports,
   formatRupiah,
 } from './utils/posLogic';
+
+// --- JARING PENGAMAN ERROR BOUNDARY ---
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-10 bg-red-100 text-red-900 h-screen w-screen overflow-auto">
+          <h1 className="text-2xl font-bold mb-4">Aplikasi Crash di Dashboard!</h1>
+          <p>Ini adalah error yang membuat Anda tertahan di halaman login:</p>
+          <pre className="mt-4 p-4 bg-red-200 rounded text-sm whitespace-pre-wrap">{this.state.error?.toString()}</pre>
+          <pre className="mt-2 p-4 bg-red-200 rounded text-xs whitespace-pre-wrap">{this.state.error?.stack}</pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+// --------------------------------------
 
 export default function App() {
   const authToken = usePosStore((s) => s.authToken);
@@ -63,9 +90,6 @@ export default function App() {
     cart.discount,
     storeSettings
   );
-
-  // SEMENTARA DIMATIKAN KARENA BISA MEMBUAT AUTO-LOGOUT DI PRISMA COMPUTE
-  // usePosRealtimeSync();
 
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
@@ -100,10 +124,7 @@ export default function App() {
 
   const handleOpenPaymentFromMobile = () => {
     if (cart.items.length === 0) {
-      pushToast(
-        'error',
-        'Oops! Keranjang masih kosong. Pilih produk dulu ya.'
-      );
+      pushToast('error', 'Oops! Keranjang masih kosong. Pilih produk dulu ya.');
       return;
     }
     setIsMobileCartOpen(false);
@@ -117,9 +138,7 @@ export default function App() {
         <LoginScreen
           onSuccess={(token, user, isFirstSetup) => {
             setAuthSession(token, user);
-            
             const displayLabel = user?.displayName || user?.username || 'Kasir';
-            
             pushToast(
               'success',
               isFirstSetup
@@ -134,125 +153,127 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#F5E6D3] text-[#3E2723]">
-      <OfflineIndicator />
-      <TopNavBar />
+    <ErrorBoundary>
+      <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#F5E6D3] text-[#3E2723]">
+        <OfflineIndicator />
+        <TopNavBar />
 
-      <main className="flex-1 min-h-0 overflow-hidden relative">
-        {activeTab === ActiveTab.POS && (
-          <div className="h-full p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
-            <div className="lg:col-span-8 h-full min-h-0">
-              <MenuGrid />
+        <main className="flex-1 min-h-0 overflow-hidden relative">
+          {activeTab === ActiveTab.POS && (
+            <div className="h-full p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
+              <div className="lg:col-span-8 h-full min-h-0">
+                <MenuGrid />
+              </div>
+              <div className="hidden lg:block lg:col-span-4 h-full min-h-0">
+                <CartPanel onOpenPayment={() => setIsPaymentOpen(true)} />
+              </div>
             </div>
-            <div className="hidden lg:block lg:col-span-4 h-full min-h-0">
-              <CartPanel onOpenPayment={() => setIsPaymentOpen(true)} />
-            </div>
-          </div>
-        )}
+          )}
 
-        {activeTab === ActiveTab.MENU && <MenuManageView />}
-        {activeTab === ActiveTab.ORDERS && <OrdersView />}
-        {activeTab === ActiveTab.LOYALTY && <LoyaltyPromoView />}
-        {activeTab === ActiveTab.SHIFT && <ShiftView />}
-        {activeTab === ActiveTab.REPORTS && <ReportsView />}
+          {activeTab === ActiveTab.MENU && <MenuManageView />}
+          {activeTab === ActiveTab.ORDERS && <OrdersView />}
+          {activeTab === ActiveTab.LOYALTY && <LoyaltyPromoView />}
+          {activeTab === ActiveTab.SHIFT && <ShiftView />}
+          {activeTab === ActiveTab.REPORTS && <ReportsView />}
 
-        {activeTab === ActiveTab.POS && itemCount > 0 && (
-          <div
-            data-tour="mobile-cart-bar"
-            className="lg:hidden fixed bottom-[58px] left-0 right-0 z-30 px-3 pb-1.5 pointer-events-none no-print"
-          >
-            <div className="pointer-events-auto bg-[#FFFBF5] border-2 border-[#6F4E37] rounded-2xl p-1.5 shadow-xl flex items-center justify-between gap-2 animate-pop-in">
-              <button
-                type="button"
-                onClick={() => setIsMobileCartOpen(true)}
-                className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#F5E6D3]/75 hover:bg-[#F5E6D3] flex items-center justify-between gap-2 text-left cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <ShoppingBag className="w-4 h-4 text-[#6F4E37] shrink-0" />
-                  <span className="font-display font-bold text-sm text-[#3E2723]">
-                    {itemCount} Item
+          {activeTab === ActiveTab.POS && itemCount > 0 && (
+            <div
+              data-tour="mobile-cart-bar"
+              className="lg:hidden fixed bottom-[58px] left-0 right-0 z-30 px-3 pb-1.5 pointer-events-none no-print"
+            >
+              <div className="pointer-events-auto bg-[#FFFBF5] border-2 border-[#6F4E37] rounded-2xl p-1.5 shadow-xl flex items-center justify-between gap-2 animate-pop-in">
+                <button
+                  type="button"
+                  onClick={() => setIsMobileCartOpen(true)}
+                  className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#F5E6D3]/75 hover:bg-[#F5E6D3] flex items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <ShoppingBag className="w-4 h-4 text-[#6F4E37] shrink-0" />
+                    <span className="font-display font-bold text-sm text-[#3E2723]">
+                      {itemCount} Item
+                    </span>
                   </span>
-                </span>
-                <span className="font-display font-extrabold text-sm text-[#6F4E37] font-mono-num">
-                  {formatRupiah(total)}
-                </span>
-              </button>
+                  <span className="font-display font-extrabold text-sm text-[#6F4E37] font-mono-num">
+                    {formatRupiah(total)}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                onClick={handleOpenPaymentFromMobile}
-                className="min-h-[44px] px-4 rounded-xl bg-[#4CAF50] hover:bg-[#43A047] text-white font-display font-extrabold text-sm flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>BAYAR</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleOpenPaymentFromMobile}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#4CAF50] hover:bg-[#43A047] text-white font-display font-extrabold text-sm flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>BAYAR</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+
+        {isMobileCartOpen && (
+          <div
+            className="lg:hidden fixed inset-0 z-50 bg-[#3E2723]/65 flex flex-col justify-end p-2 pt-10 no-print"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Keranjang Belanja Mobile"
+          >
+            <div className="h-[84vh] w-full animate-pop-in">
+              <CartPanel
+                onCloseDrawer={() => setIsMobileCartOpen(false)}
+                onOpenPayment={() => {
+                  setIsMobileCartOpen(false);
+                  setIsPaymentOpen(true);
+                }}
+              />
             </div>
           </div>
         )}
-      </main>
 
-      {isMobileCartOpen && (
-        <div
-          className="lg:hidden fixed inset-0 z-50 bg-[#3E2723]/65 flex flex-col justify-end p-2 pt-10 no-print"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Keranjang Belanja Mobile"
-        >
-          <div className="h-[84vh] w-full animate-pop-in">
-            <CartPanel
-              onCloseDrawer={() => setIsMobileCartOpen(false)}
-              onOpenPayment={() => {
-                setIsMobileCartOpen(false);
-                setIsPaymentOpen(true);
-              }}
-            />
-          </div>
-        </div>
-      )}
+        <PaymentModal
+          isOpen={isPaymentOpen}
+          onClose={() => setIsPaymentOpen(false)}
+          onPaymentSuccess={(order) => {
+            setIsPaymentOpen(false);
+            setCompletedReceiptOrder(order);
+          }}
+        />
 
-      <PaymentModal
-        isOpen={isPaymentOpen}
-        onClose={() => setIsPaymentOpen(false)}
-        onPaymentSuccess={(order) => {
-          setIsPaymentOpen(false);
-          setCompletedReceiptOrder(order);
-        }}
-      />
+        <ReceiptModal
+          order={completedReceiptOrder}
+          onClose={() => {
+            setCompletedReceiptOrder(null);
+            clearLastCompletedOrder();
+          }}
+          onNewOrder={() => {
+            setCompletedReceiptOrder(null);
+            clearLastCompletedOrder();
+          }}
+        />
 
-      <ReceiptModal
-        order={completedReceiptOrder}
-        onClose={() => {
-          setCompletedReceiptOrder(null);
-          clearLastCompletedOrder();
-        }}
-        onNewOrder={() => {
-          setCompletedReceiptOrder(null);
-          clearLastCompletedOrder();
-        }}
-      />
+        <ProductFormModal
+          isOpen={showAddMenuModal}
+          onClose={() => setShowAddMenuModal(false)}
+        />
 
-      <ProductFormModal
-        isOpen={showAddMenuModal}
-        onClose={() => setShowAddMenuModal(false)}
-      />
+        <StoreSettingsModal
+          isOpen={showStoreSettingsModal}
+          onClose={() => setShowStoreSettingsModal(false)}
+        />
 
-      <StoreSettingsModal
-        isOpen={showStoreSettingsModal}
-        onClose={() => setShowStoreSettingsModal(false)}
-      />
+        <AccountSettingsModal
+          isOpen={showAccountModal}
+          onClose={() => setShowAccountModal(false)}
+        />
 
-      <AccountSettingsModal
-        isOpen={showAccountModal}
-        onClose={() => setShowAccountModal(false)}
-      />
+        <QuickGuideModal
+          isOpen={showQuickGuide}
+          onClose={() => setShowQuickGuide(false)}
+        />
 
-      <QuickGuideModal
-        isOpen={showQuickGuide}
-        onClose={() => setShowQuickGuide(false)}
-      />
-
-      <OnboardingTour />
-      <ToastFeedback />
-    </div>
+        <OnboardingTour />
+        <ToastFeedback />
+      </div>
+    </ErrorBoundary>
   );
 }
