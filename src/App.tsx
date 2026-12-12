@@ -123,11 +123,15 @@ export default function App() {
         <LoginScreen
           onSuccess={(token, user, isFirstSetup) => {
             setAuthSession(token, user);
+            
+            // --- KODE YANG SUDAH DIPERBAIKI ---
+            const displayLabel = user?.displayName || user?.username || 'Kasir';
+            
             pushToast(
               'success',
               isFirstSetup
-                ? `Akun Owner "${user.username}" berhasil dibuat! Selamat berjualan.`
-                : `Selamat datang kembali, ${user.displayName}!`
+                ? `Akun Owner "${user?.username || displayLabel}" berhasil dibuat! Selamat berjualan.`
+                : `Selamat datang kembali, ${displayLabel}!`
             );
           }}
         />
