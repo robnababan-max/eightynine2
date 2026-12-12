@@ -46,9 +46,11 @@ export const ShiftView: React.FC = () => {
   const pushToast = usePosStore((s) => s.pushToast);
 
   // Form Buka Shift
+  // --- PERBAIKAN: Tambahan currentUser?.username ---
   const [cashierNameInput, setCashierNameInput] = useState(
-    currentUser?.displayName || ''
+    currentUser?.displayName || currentUser?.username || ''
   );
+  // ------------------------------------------------
   const [openingCashInput, setOpeningCashInput] = useState('0');
 
   // Form Kas Masuk / Keluar Laci
@@ -614,13 +616,13 @@ export const ShiftView: React.FC = () => {
                             })
                           : '-'}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono-num">
+                      <td className="py-3 pr-4 text-right font-mono-num text-[#3E2723]">
                         {formatRupiah(sh.openingCash)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono-num">
+                      <td className="py-3 pr-4 text-right font-mono-num text-[#3E2723]">
                         {formatRupiah(sh.expectedCash)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono-num font-bold">
+                      <td className="py-3 pr-4 text-right font-mono-num text-[#3E2723]">
                         {formatRupiah(sh.actualCash ?? 0)}
                       </td>
                       <td
@@ -643,13 +645,10 @@ export const ShiftView: React.FC = () => {
 
       <ConfirmDialog
         isOpen={showCloseConfirm}
-        variant="warning"
-        title="Konfirmasi Tutup Shift?"
-        description={`Uang fisik yang kamu masukkan adalah ${formatRupiah(
-          numericActual
-        )} (Selisih ${formatRupiah(liveVariance)}). Pastikan hitungan sudah benar sebelum menutup shift.`}
+        title="Tutup Shift Kasir?"
+        description={`Pastikan uang fisik yang Anda hitung sudah benar sejumlah ${formatRupiah(numericActual)}. Setelah ditutup, shift tidak dapat dilanjutkan kembali.`}
         confirmLabel="Ya, Tutup Shift"
-        cancelLabel="Hitung Ulang"
+        variant="warning"
         onCancel={() => setShowCloseConfirm(false)}
         onConfirm={handleConfirmCloseShift}
       />
