@@ -32,11 +32,6 @@ import {
   formatRupiah,
 } from './utils/posLogic';
 
-/**
- * Komponen Utama Aplikasi Kasir UMKM Pro.
- * - Tablet Landscape / Desktop (lg+): 2 kolom (65% Produk + 35% Keranjang).
- * - HP / Tablet Portrait (< lg): Katalog penuh + Bar Keranjang ringkas di bawah + Drawer Keranjang.
- */
 export default function App() {
   const authToken = usePosStore((s) => s.authToken);
   const currentUser = usePosStore((s) => s.currentUser);
@@ -69,15 +64,14 @@ export default function App() {
     storeSettings
   );
 
-  // Aktifkan sinkronisasi real-time antar perangkat saat login
-  usePosRealtimeSync();
+  // SEMENTARA DIMATIKAN KARENA BISA MEMBUAT AUTO-LOGOUT DI PRISMA COMPUTE
+  // usePosRealtimeSync();
 
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const [completedReceiptOrder, setCompletedReceiptOrder] =
     useState<Order | null>(null);
 
-  // Tangani query param ?tab=... dari PWA shortcuts & onboarding pertama kali
   useEffect(() => {
     if (!authToken || !currentUser) return;
     const params = new URLSearchParams(window.location.search);
@@ -124,7 +118,6 @@ export default function App() {
           onSuccess={(token, user, isFirstSetup) => {
             setAuthSession(token, user);
             
-            // --- KODE YANG SUDAH DIPERBAIKI ---
             const displayLabel = user?.displayName || user?.username || 'Kasir';
             
             pushToast(
@@ -142,22 +135,15 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#F5E6D3] text-[#3E2723]">
-      {/* Indikator Offline PWA */}
       <OfflineIndicator />
-
-      {/* Navigasi Atas (+ Navigasi Bawah otomatis di HP) */}
       <TopNavBar />
 
-      {/* Konten Utama Berdasarkan Tab Aktif */}
       <main className="flex-1 min-h-0 overflow-hidden relative">
         {activeTab === ActiveTab.POS && (
           <div className="h-full p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
-            {/* Kiri ~65% pada Tablet Landscape (Penuh pada HP): Katalog Produk */}
             <div className="lg:col-span-8 h-full min-h-0">
               <MenuGrid />
             </div>
-
-            {/* Kanan ~35% pada Tablet Landscape: Keranjang */}
             <div className="hidden lg:block lg:col-span-4 h-full min-h-0">
               <CartPanel onOpenPayment={() => setIsPaymentOpen(true)} />
             </div>
@@ -170,7 +156,6 @@ export default function App() {
         {activeTab === ActiveTab.SHIFT && <ShiftView />}
         {activeTab === ActiveTab.REPORTS && <ReportsView />}
 
-        {/* Sticky Bar Keranjang Ringkas khusus HP & Tablet Portrait (< lg), muncul saat ada item */}
         {activeTab === ActiveTab.POS && itemCount > 0 && (
           <div
             data-tour="mobile-cart-bar"
@@ -206,7 +191,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Drawer Keranjang Slide-Up khusus HP & Tablet Portrait */}
       {isMobileCartOpen && (
         <div
           className="lg:hidden fixed inset-0 z-50 bg-[#3E2723]/65 flex flex-col justify-end p-2 pt-10 no-print"
@@ -226,7 +210,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Modal Pembayaran (Tunai / QRIS / Kartu / Transfer / Voucher / Split Bill) */}
       <PaymentModal
         isOpen={isPaymentOpen}
         onClose={() => setIsPaymentOpen(false)}
@@ -236,7 +219,6 @@ export default function App() {
         }}
       />
 
-      {/* Preview Struk Thermal 58mm & Kirim Digital */}
       <ReceiptModal
         order={completedReceiptOrder}
         onClose={() => {
@@ -249,34 +231,27 @@ export default function App() {
         }}
       />
 
-      {/* Modal Tambah Produk Cepat dari Kasir */}
       <ProductFormModal
         isOpen={showAddMenuModal}
         onClose={() => setShowAddMenuModal(false)}
       />
 
-      {/* Modal Pengaturan Toko, Foto QRIS & Pajak */}
       <StoreSettingsModal
         isOpen={showStoreSettingsModal}
         onClose={() => setShowStoreSettingsModal(false)}
       />
 
-      {/* Pengaturan Akun, PIN Keuangan & Kelola Staf */}
       <AccountSettingsModal
         isOpen={showAccountModal}
         onClose={() => setShowAccountModal(false)}
       />
 
-      {/* Panduan Cepat & Bantuan Pemula */}
       <QuickGuideModal
         isOpen={showQuickGuide}
         onClose={() => setShowQuickGuide(false)}
       />
 
-      {/* Tur Onboarding Interaktif */}
       <OnboardingTour />
-
-      {/* Notifikasi Ramah Pengguna */}
       <ToastFeedback />
     </div>
   );
